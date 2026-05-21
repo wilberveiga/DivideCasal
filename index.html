@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Divisão de Conta Proporcional</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f8f9fa;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: #ffffff;
+            width: 100%;
+            max-width: 800px;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        .col {
+            flex: 1;
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h2 {
+            color: #3f4254;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        /* Cores dos Cards */
+        .card-green { background-color: #e8f7ee; border-radius: 8px; padding: 15px; }
+        .card-blue { background-color: #e6f0fd; border-radius: 8px; padding: 15px; }
+        .card-pink { background-color: #fdebf3; border-radius: 8px; padding: 15px; }
+        .card-yellow { background-color: #fdfae6; border-radius: 8px; padding: 15px; }
+        .card-purple { background-color: #f3e8fd; border-radius: 8px; padding: 15px; }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c3038;
+            font-size: 14px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 16px;
+            background-color: #fff;
+            transition: border-color 0.2s;
+        }
+
+        /* Bordas dos Inputs com foco igual ao estilo do card */
+        .card-green input:focus { outline: none; border-color: #27a86c; box-shadow: 0 0 0 2px rgba(39, 168, 108, 0.2); }
+        .card-blue input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2); }
+        .card-pink input:focus { outline: none; border-color: #ec4899; box-shadow: 0 0 0 2px rgba(236, 72, 153, 0.2); }
+        .card-yellow input:focus { outline: none; border-color: #eab308; box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.2); }
+        .card-purple input:focus { outline: none; border-color: #a855f7; box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.2); }
+
+        /* Estilização dos Resultados */
+        .result-card h3 {
+            font-size: 16px;
+            color: #4b5563;
+            margin-bottom: 12px;
+            word-break: break-all;
+        }
+
+        .result-item {
+            margin-bottom: 8px;
+            font-size: 15px;
+        }
+
+        .result-item strong {
+            font-size: 16px;
+            color: #111827;
+        }
+
+        /* Botões */
+        .btn-add {
+            background-color: #f8f9fa;
+            border: 2px dashed #cbd5e1;
+            color: #64748b;
+            padding: 15px;
+            width: 100%;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            transition: all 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn-add:hover {
+            background-color: #f1f5f9;
+            border-color: #94a3b8;
+            color: #475569;
+        }
+
+        .btn-remove {
+            float: right;
+            background: none;
+            border: none;
+            color: #ef4444;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            padding: 2px 5px;
+        }
+        
+        .btn-remove:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="col">
+        <div class="card-green">
+            <div class="form-group">
+                <label for="totalDespesa">Total da despesa (R$)</label>
+                <input type="number" id="totalDespesa" placeholder="Ex: 5000.00" step="0.01" oninput="calcularProporcional()">
+            </div>
+        </div>
+
+        <!-- Onde as pessoas serão adicionadas -->
+        <div id="pessoas-container" style="display: flex; flex-direction: column; gap: 20px;"></div>
+
+        <button type="button" class="btn-add" onclick="adicionarPessoa()">➕ Adicionar mais uma pessoa</button>
+    </div>
+
+    <div class="col">
+        <h2>Resultado</h2>
+
+        <div class="card-green result-card">
+            <h3>Visão geral</h3>
+            <div class="result-item"><strong id="resRendaTotal">Renda total: R$ 0,00</strong></div>
+            <div class="result-item" id="resGastoTotal">Gasto total: R$ 0,00</div>
+            <div class="result-item" id="resPrcGasto">Gasto de 0,00% da renda</div>
+        </div>
+
+        <!-- Onde os resultados individuais aparecerão -->
+        <div id="resultados-container" style="display: flex; flex-direction: column; gap: 20px;"></div>
+    </div>
+</div>
+
+<script>
+    const coresCards = ['card-blue', 'card-pink', 'card-yellow', 'card-purple'];
+    let contadorPessoas = 0;
+
+    function formatarMoeda(valor) {
+        return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    // Adiciona uma nova pessoa (com ou sem dados salvos)
+    function adicionarPessoa(dadosSalvos = null) {
+        contadorPessoas++;
+        const id = contadorPessoas;
+        // Alterna entre as cores da lista
+        const cor = coresCards[(id - 1) % coresCards.length];
+        
+        const divInput = document.createElement('div');
+        divInput.className = `${cor} pessoa-input`;
+        divInput.id = `input-pessoa-${id}`;
+        
+        // Define os valores iniciais (vazios se não houver dados salvos)
+        const nomeValor = dadosSalvos && dadosSalvos.nome ? dadosSalvos.nome : '';
+        const rendaValor = dadosSalvos && dadosSalvos.renda ? dadosSalvos.renda : '';
+
+        // O botão de remover só aparece a partir da 3ª pessoa
+        const btnRemover = id > 2 
+            ? `<button type="button" class="btn-remove" onclick="removerPessoa(${id})">✕ Remover</button>` 
+            : '';
+
+        divInput.innerHTML = `
+            ${btnRemover}
+            <div class="form-group">
+                <label>Nome da Pessoa ${id}</label>
+                <input type="text" id="nome-${id}" placeholder="Ex: Pessoa ${id}" oninput="calcularProporcional()" value="${nomeValor}">
+            </div>
+            <div class="form-group" style="margin-top: 15px;">
+                <label>Renda (R$)</label>
+                <input type="number" id="renda-${id}" placeholder="Ex: 3000.00" step="0.01" oninput="calcularProporcional()" value="${rendaValor}">
+            </div>
+        `;
+        
+        document.getElementById('pessoas-container').appendChild(divInput);
+        calcularProporcional();
+    }
+
+    function removerPessoa(id) {
+        const elemento = document.getElementById(`input-pessoa-${id}`);
+        if (elemento) {
+            elemento.remove();
+            calcularProporcional();
+        }
+    }
+
+    function salvarDados(totalDespesa, pessoasArray) {
+        // Coleta apenas os dados digitados (nome e renda)
+        const dadosPessoas = pessoasArray.map(p => ({
+            nome: document.getElementById(`nome-${p.id}`).value,
+            renda: document.getElementById(`renda-${p.id}`).value
+        }));
+
+        const dados = {
+            totalDespesa: totalDespesa,
+            pessoas: dadosPessoas
+        };
+        localStorage.setItem('dadosProporcionais', JSON.stringify(dados));
+    }
+
+    function carregarDados() {
+        const dadosSalvos = localStorage.getItem('dadosProporcionais');
+        
+        if (dadosSalvos) {
+            const dados = JSON.parse(dadosSalvos);
+            document.getElementById('totalDespesa').value = dados.totalDespesa || '';
+            
+            // Recria as pessoas baseadas no que estava salvo
+            if (dados.pessoas && dados.pessoas.length > 0) {
+                dados.pessoas.forEach(pessoa => adicionarPessoa(pessoa));
+            } else {
+                // Se não houver pessoas salvas, inicia com 2 vazias
+                adicionarPessoa(); 
+                adicionarPessoa();
+            }
+        } else {
+            // Primeiro acesso: inicia com 2 pessoas vazias
+            adicionarPessoa(); 
+            adicionarPessoa();
+        }
+    }
+
+    function calcularProporcional() {
+        // Coleta os valores globais
+        const totalDespesa = parseFloat(document.getElementById('totalDespesa').value) || 0;
+        const inputs = document.querySelectorAll('.pessoa-input');
+        
+        let pessoas = [];
+        let rendaTotal = 0;
+
+        // Passa por todos os cartões de pessoas criados na tela
+        inputs.forEach(inputDiv => {
+            const id = inputDiv.id.replace('input-pessoa-', '');
+            const nome = document.getElementById(`nome-${id}`).value || `Pessoa ${id}`;
+            const renda = parseFloat(document.getElementById(`renda-${id}`).value) || 0;
+            const cor = inputDiv.className.split(' ')[0]; // Pega a classe da cor (ex: card-blue)
+            
+            pessoas.push({ id, nome, renda, cor });
+            rendaTotal += renda;
+        });
+
+        // Atualiza a Visão Geral
+        document.getElementById('resRendaTotal').innerText = `Renda total: ${formatarMoeda(rendaTotal)}`;
+        document.getElementById('resGastoTotal').innerText = `Gasto total: ${formatarMoeda(totalDespesa)}`;
+
+        if (rendaTotal > 0) {
+            const prcGastoTotal = (totalDespesa / rendaTotal) * 100;
+            document.getElementById('resPrcGasto').innerText = `Gasto de ${prcGastoTotal.toFixed(2)}% da renda`;
+        } else {
+            document.getElementById('resPrcGasto').innerText = `Gasto de 0,00% da renda`;
+        }
+
+        // Limpa e recria os cartões de resultado
+        const containerRes = document.getElementById('resultados-container');
+        containerRes.innerHTML = '';
+
+        pessoas.forEach(p => {
+            // Regra de 3 para descobrir o percentual da pessoa na renda total
+            const pct = rendaTotal > 0 ? (p.renda / rendaTotal) : 0;
+            const gasto = totalDespesa * pct;
+            const sobra = p.renda - gasto;
+
+            const cardRes = document.createElement('div');
+            cardRes.className = `${p.cor} result-card`;
+            cardRes.innerHTML = `
+                <h3>${p.nome}</h3>
+                <div class="result-item"><strong>Parte do gasto: ${formatarMoeda(gasto)}</strong></div>
+                <div class="result-item">Porcentagem do total: ${(pct * 100).toFixed(2)}%</div>
+                <div class="result-item">Sobra: ${formatarMoeda(sobra)}</div>
+            `;
+            containerRes.appendChild(cardRes);
+        });
+
+        // Salva os dados no navegador sempre que algo muda
+        salvarDados(document.getElementById('totalDespesa').value, pessoas);
+    }
+
+    // Inicialização do aplicativo
+    carregarDados();
+</script>
+
+</body>
+</html>
